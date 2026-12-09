@@ -114,3 +114,7 @@ Cargo — стандартный менеджер пакетов и систем
     - Что делать: откатить конкретный пакет (`cargo update -p <crate> --precise <version>`), зафиксировать рабочую версию, сообщить о баге upstream.
 
 Быстрая диагностика: `cargo check -v`, `cargo tree -i <crate>`, `cargo metadata`, `rustc -Vv`, `cargo -V`.
+
+
+
+Чтобы создать новый проект с помощью Cargo, нужно ввести команду `cargo new`
