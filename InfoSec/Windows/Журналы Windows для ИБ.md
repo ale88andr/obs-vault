@@ -70,7 +70,7 @@ auditpol /set /subcategory:"Process Creation" /success:enable
 
 ---
 
-### 1:27 — Слово LAPSE
+### Слово LAPSE
 
 Пять букв — пять групп событий:
 
@@ -82,14 +82,14 @@ auditpol /set /subcategory:"Process Creation" /success:enable
 
 ---
 
-### 2:16 — L: входы 4624 и 4625
+### L: входы 4624 и 4625
 
 **4624 — «An account was successfully logged on» (вход выполнен успешно).**
 Ключевые поля события:
-- **Subject** — кто инициировал вход (часто SYSTEM или ANONYMOUS);
-- **New Logon** — какая учётная запись вошла (Account Name, Account Domain, Logon ID);
+- **Subject** — кто инициировал вход (часто `SYSTEM` или `ANONYMOUS`);
+- **New Logon** — какая учётная запись вошла (`Account Name`, `Account Domain`, `Logon ID`);
 - **Logon Type** — тип входа (см. ниже);
-- **Logon Process / Authentication Package** (Kerberos, NTLM, Negotiate);
+- **Logon Process / Authentication Package** (`Kerberos`, `NTLM`, `Negotiate`);
 - **Source Network Address / Source Port** — откуда пришёл вход (для сетевых и RDP);
 - **Workstation Name** — имя машины-источника;
 - **Logon ID** — связка с событиями 4634/4647 и другими событиями сессии.
@@ -106,7 +106,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 50
 
 ---
 
-### 3:06 — Типы входа (Logon Type)
+### Типы входа (Logon Type)
 
 Один и тот же 4624 может означать и обычный вход сотрудника, и злоумышленника по сети. Различают по Logon Type:
 
@@ -122,11 +122,11 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 50
 | **10** | RemoteInteractive | удалённый рабочий стол (RDP) | норма для админов/удалёнки; **смотреть источник** — внешние IP, необычные страны |
 | **11** | CachedInteractive | вход с кэшированными доменными учётными данными (нет связи с DC) | норма для ноутбуков; **подозрительно** на серверах |
 
-Тип 8, 9, 10, 11 — самые «интересные» для аналитика. Тип 3 — рабочая лошадка горизонтального перемещения (lateral movement): перебор админских шар, `\\dc\admin$`, WMI/PsExec.
+Тип `8`, `9`, `10`, `11` — самые «интересные» для аналитика. Тип 3 — рабочая лошадка горизонтального перемещения (lateral movement): перебор админских шар, `\\dc\admin$`, `WMI`/`PsExec`.
 
 ---
 
-### 4:04 — Что подозрительно во входах
+### Что подозрительно во входах
 
 Признаки, на которые смотрят в первую очередь:
 
@@ -143,7 +143,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 50
 
 ---
 
-### 4:47 — 4625: статус и подстатус
+### 4625: статус и подстатус
 
 В 4625 есть поля **Status** и **Sub Status** — код причины отказа (в hex). По ним отличают «не туда нажал» от целенаправленного перебора:
 
@@ -167,7 +167,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 50
 
 ---
 
-### 6:00 — 4634 и 4647: выход
+### 4634 и 4647: выход
 
 - **4634 — «An account was logged off»** — сессия завершена (может быть следствием закрытия сеанса, отключения, завершения службы). Содержит Logon Type и Logon ID.
 - **4647 — «User initiated logoff»** — пользователь сам нажал «Выйти».
@@ -176,7 +176,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 50
 
 ---
 
-### 6:18 — Домен: 4768, 4769, 4771, 4776
+### Домен: 4768, 4769, 4771, 4776
 
 На контроллере домена (журнал Security, категория Account Logon):
 
@@ -191,7 +191,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 50
 
 ---
 
-### 6:58 — A: учётные записи
+### A: учётные записи
 
 События категории Account Management (журнал Security):
 
@@ -209,7 +209,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 50
 
 ---
 
-### 8:18 — P: привилегии и группы
+### P: привилегии и группы
 
 | ID | Событие | Что значит |
 |---|---|---|
@@ -225,7 +225,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 50
 
 ---
 
-### 9:30 — S: службы и задачи
+### S: службы и задачи
 
 **Закрепление (persistence) через службы, задачи и процессы:**
 
@@ -242,7 +242,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 50
 
 ---
 
-### 10:19 — Процессы 4688 и командная строка
+### Процессы 4688 и командная строка
 
 **4688 — «A new process has been created».** Поля: New Process Name, Parent Process Name, Creator Subject (кто запустил), Token Elevation Type, Command Line.
 
@@ -265,7 +265,7 @@ ProcessCreationIncludeCmdLine_Enabled = 1 (DWORD)
 
 ---
 
-### 11:10 — PowerShell 4104
+### PowerShell 4104
 
 **4104 — «Creating Scriptblock text»** (журнал `Microsoft-Windows-PowerShell/Operational`). Возникает, когда включён **Script Block Logging**: в событии записывается реальный текст выполненного блока скрипта — даже если скрипт был обфусцирован, закодирован в Base64 или передан в `-EncodedCommand`. PowerShell сам декодирует и фиксирует содержимое.
 
@@ -285,7 +285,7 @@ Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-PowerShell/Operationa
 
 ---
 
-### 11:33 — E: заметание следов
+### E: заметание следов
 
 | ID | Журнал | Событие | Значение |
 |---|---|---|---|
@@ -305,7 +305,7 @@ Get-WinEvent -FilterHashtable @{LogName='System'; Id=104,7045}
 
 ---
 
-### 12:32 — Бонусы: удалённый рабочий стол и Defender
+### Бонусы: удалённый рабочий стол и Defender
 
 **RDP (удалённый рабочий стол):**
 
@@ -339,7 +339,7 @@ Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Oper
 
 ---
 
-### 13:32 — Как не утонуть в событиях
+### Как не утонуть в событиях
 
 Журнал Security на нагруженном сервере — это десятки тысяч событий в день. Практические правила:
 
@@ -373,7 +373,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} |
 
 ---
 
-### 14:08 — Итог
+### Итог
 
 - Запоминать сотни ID не нужно: **LAPSE** — пять букв, пять групп.
 - **L — Logon:** 4624 (успех), 4625 (отказ), 4634/4647 (выход), типы входа **2, 3, 4, 5, 7, 8, 9, 10, 11**, доменные 4768, 4769, 4771, 4776.
@@ -407,5 +407,3 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=1102,4719}
 Get-WinEvent -FilterHashtable @{LogName='System'; Id=104,7045}
 Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-PowerShell/Operational'; Id=4104} -MaxEvents 20
 ```
-
-> Примеры в ролике показаны на тестовой машине, адреса взяты из диапазонов для документации. Названия полей и подкатегорий зависят от языка системы.
